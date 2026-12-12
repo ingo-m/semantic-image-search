@@ -1,0 +1,27 @@
+[[source]]
+name = "pypi"
+url = "https://pypi.org/simple"
+verify_ssl = true
+
+[packages]
+# Scientific computing:
+numpy = "*"
+# pandas = "*"
+# scipy = "*"
+# scikit-learn = "*"
+# spyder-kernels = "==2.5.2"
+
+# Plotting:
+# matplotlib = "*"
+# seaborn = "*"
+
+# Machine learning:
+torch = "*"
+transformers = "*"  # Language models (features, prior)
+
+# Misc:
+black = "*"
+pytest = "*"
+
+[requires]
+python_version = "3.13"
