@@ -8,6 +8,7 @@ const els = {
   folders: $("folders"), clearFilters: $("clear-filters"), tileSize: $("tile-size"),
   summary: $("summary"), grid: $("grid"), sentinel: $("sentinel"), empty: $("empty"),
   chip: $("chip"), chipImg: $("chip-img"), chipLabel: $("chip-label"), chipClear: $("chip-clear"),
+  topBtn: $("top-btn"), topPanel: $("top-panel"), topList: $("top-list"),
   reindex: $("reindex"), viewer: $("viewer"), viewerImg: $("viewer-img"),
   viewerPath: $("viewer-path"), viewerMeta: $("viewer-meta"), drop: $("drop"), toast: $("toast"),
 };
@@ -18,12 +19,15 @@ const state = {
   upload: null,       // token of a dropped / pasted image
   chipThumb: "", chipText: "",
   folder: "", from: "", to: "",
+  // Top-level folders left out of all results; kept between visits.
+  excludeTop: new Set(JSON.parse(localStorage.getItem("excludeTop") || "[]")),
   results: [], total: 0, mode: "", tookMs: 0,
   loading: false, done: false,
   request: 0,         // increments to discard stale responses
   viewing: -1,        // index into results shown in the viewer
 };
 let controller = null;
+let topFolders = [];  // [{name, count}] of the photo root's top-level folders
 
 // ---------------------------------------------------------------- helpers
 
@@ -100,6 +104,7 @@ function endpoint(offset) {
   if (state.folder) p.set("folder", state.folder);
   if (state.from) p.set("date_from", state.from);
   if (state.to) p.set("date_to", state.to);
+  for (const name of state.excludeTop) p.append("exclude_top", name);
   if (state.upload) return `/api/search_upload/${state.upload}?${p}`;
   if (state.similar !== null) return `/api/similar/${state.similar}?${p}`;
   if (state.q) p.set("q", state.q);
@@ -172,7 +177,11 @@ function updateSummary() {
     upload: `${n} photos ranked by similarity`,
   }[state.mode] || `${n} photos`;
   els.summary.textContent = `${label} · ${state.tookMs} ms`;
-  if (!state.total) showMessage("No photos match these filters.");
+  if (!state.total) {
+    const noneSelected = topFolders.length && topFolders.every((f) => state.excludeTop.has(f.name));
+    showMessage(noneSelected ? "No folders selected. Choose some under Folders."
+      : "No photos match these filters.");
+  }
 }
 
 function appendTiles(items, start) {
@@ -339,6 +348,7 @@ async function pollStatus() {
         if (r.phase === "error") toast(r.error || "Indexing failed");
         else toast(`Index updated: ${r.indexed ?? 0} added, ${r.deleted ?? 0} removed`);
         loadFolders();
+        loadTopFolders();
         runSearch();
       }
       els.reindex.disabled = false;
@@ -361,6 +371,91 @@ async function loadFolders() {
   }
   els.folders.replaceChildren(frag);
 }
+
+// ------------------------------------------------------ top-level folders
+
+const topLabel = (name) => name || "(main folder)";
+
+function updateTopButton() {
+  const included = topFolders.filter((f) => !state.excludeTop.has(f.name)).length;
+  const all = included === topFolders.length;
+  els.topBtn.textContent = all ? "Folders: all ▾" : `Folders: ${included} of ${topFolders.length} ▾`;
+  els.topBtn.classList.toggle("active", !all);
+}
+
+function renderTopList() {
+  const frag = document.createDocumentFragment();
+  for (const f of topFolders) {
+    const label = document.createElement("label");
+    label.className = "top-item";
+    label.title = `${topLabel(f.name)}: ${f.count.toLocaleString()} photos`;
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = !state.excludeTop.has(f.name);
+    box.dataset.name = f.name;
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = topLabel(f.name);
+    const only = document.createElement("button");
+    only.className = "only";
+    only.type = "button";
+    only.textContent = "only";
+    only.dataset.name = f.name;
+    only.title = `Show only ${topLabel(f.name)}`;
+    const count = document.createElement("span");
+    count.className = "count";
+    count.textContent = f.count.toLocaleString();
+    label.append(box, name, only, count);
+    frag.append(label);
+  }
+  els.topList.replaceChildren(frag);
+}
+
+const searchAfterTopChange = debounce(() => runSearch(), 250);
+
+function setExcludedTop(names) {
+  state.excludeTop = new Set(names);
+  localStorage.setItem("excludeTop", JSON.stringify([...state.excludeTop]));
+  updateTopButton();
+  searchAfterTopChange();
+}
+
+async function loadTopFolders() {
+  topFolders = await (await fetch("/api/top_folders")).json();
+  renderTopList();
+  updateTopButton();
+}
+
+function toggleTopPanel(open = els.topPanel.hidden) {
+  els.topPanel.hidden = !open;
+  els.topBtn.setAttribute("aria-expanded", String(open));
+}
+
+els.topBtn.addEventListener("click", () => toggleTopPanel());
+els.topList.addEventListener("change", (e) => {
+  const name = e.target.dataset.name;
+  const next = new Set(state.excludeTop);
+  if (e.target.checked) next.delete(name);
+  else next.add(name);
+  setExcludedTop(next);
+});
+els.topList.addEventListener("click", (e) => {
+  if (!e.target.classList.contains("only")) return;
+  e.preventDefault();  // Do not toggle the checkbox of the surrounding label.
+  setExcludedTop(topFolders.map((f) => f.name).filter((n) => n !== e.target.dataset.name));
+  renderTopList();
+});
+$("top-all").addEventListener("click", () => {
+  setExcludedTop([]);
+  renderTopList();
+});
+$("top-none").addEventListener("click", () => {
+  setExcludedTop(topFolders.map((f) => f.name));
+  renderTopList();
+});
+document.addEventListener("click", (e) => {
+  if (!els.topPanel.hidden && !e.target.closest(".top-picker")) toggleTopPanel(false);
+});
 
 // ---------------------------------------------------------------- events
 
@@ -429,6 +524,11 @@ els.viewer.addEventListener("click", (e) => {
 });
 
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !els.topPanel.hidden) {
+    toggleTopPanel(false);
+    els.topBtn.focus();
+    return;
+  }
   if (!els.viewer.hidden) {
     if (e.key === "Escape") closeViewer();
     else if (e.key === "ArrowRight") step(1);
@@ -499,7 +599,7 @@ window.addEventListener("popstate", async () => {
 // ------------------------------------------------------------------ start
 
 (async () => {
-  await readUrl();
+  await Promise.all([readUrl(), loadTopFolders()]);
   runSearch();
   loadFolders();
   pollStatus();

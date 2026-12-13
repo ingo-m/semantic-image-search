@@ -13,7 +13,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import torch
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
@@ -169,11 +169,18 @@ def create_app(config: Config | None = None, embedder=None) -> FastAPI:
             thumb=f"/api/thumb/{image_id}?v={int(d.mtime_ns[r])}",
         )
 
-    def filters(folder, date_from, date_to) -> Filters:
+    def filters(
+        folder: str = "",
+        date_from: str = "",
+        date_to: str = "",
+        exclude_top: list[str] = Query(default=[]),
+    ) -> Filters:
+        """Filter query parameters shared by all search endpoints."""
         return Filters(
             folder=folder or "",
             date_from=_parse_date(date_from, end=False),
             date_to=_parse_date(date_to, end=True),
+            exclude_top=frozenset(exclude_top),
         )
 
     def respond(mode, started, total, hits, offset, **extra):
@@ -216,18 +223,20 @@ def create_app(config: Config | None = None, embedder=None) -> FastAPI:
     def folders():
         return folder_counts()
 
+    @app.get("/api/top_folders")
+    def top_folders():
+        index.reload_if_changed()
+        return [dict(name=n, count=c) for n, c in index.top_folders()]
+
     @app.get("/api/search")
     def search(
         q: str = "",
         offset: int = Query(0, ge=0),
         limit: int = Query(200, ge=1, le=MAX_PAGE),
-        folder: str = "",
-        date_from: str = "",
-        date_to: str = "",
+        f: Filters = Depends(filters),
     ):
         started = time.perf_counter()
         index.reload_if_changed()
-        f = filters(folder, date_from, date_to)
         pos, neg = text_vectors(q.strip()) if q.strip() else (None, None)
         if pos is None and neg is None:
             total, hits = index.browse(offset, limit, f)
@@ -244,15 +253,11 @@ def create_app(config: Config | None = None, embedder=None) -> FastAPI:
         image_id: int,
         offset: int = Query(0, ge=0),
         limit: int = Query(200, ge=1, le=MAX_PAGE),
-        folder: str = "",
-        date_from: str = "",
-        date_to: str = "",
+        f: Filters = Depends(filters),
     ):
         started = time.perf_counter()
         image_row(image_id)
-        total, hits = index.similar(
-            image_id, offset, limit, filters(folder, date_from, date_to)
-        )
+        total, hits = index.similar(image_id, offset, limit, f)
         return respond("similar", started, total, hits, offset)
 
     # Image embeddings of uploaded query images, keyed by a client token.
@@ -280,17 +285,13 @@ def create_app(config: Config | None = None, embedder=None) -> FastAPI:
         token: str,
         offset: int = Query(0, ge=0),
         limit: int = Query(200, ge=1, le=MAX_PAGE),
-        folder: str = "",
-        date_from: str = "",
-        date_to: str = "",
+        f: Filters = Depends(filters),
     ):
         started = time.perf_counter()
         vec = uploads.get(token)
         if vec is None:
             raise HTTPException(404, "Upload expired; drop the image again")
-        total, hits = index.search_vectors(
-            vec, None, offset, limit, filters(folder, date_from, date_to)
-        )
+        total, hits = index.search_vectors(vec, None, offset, limit, f)
         return respond("upload", started, total, hits, offset)
 
     @app.get("/api/info/{image_id}")

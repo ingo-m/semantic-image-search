@@ -22,8 +22,21 @@
       <button id="reindex" class="ghost" title="Index new and changed photos">Re-index</button>
     </div>
     <div class="filter-row">
-      <label>Folder
-        <input id="folder" list="folders" placeholder="all" autocomplete="off" spellcheck="false">
+      <div class="top-picker">
+        <button id="top-btn" class="ghost small" aria-haspopup="true" aria-expanded="false"
+                title="Choose which top-level folders to search">Folders: all ▾</button>
+        <div id="top-panel" class="top-panel" hidden>
+          <div class="top-panel-head">
+            <span>Include folders</span>
+            <span class="spacer"></span>
+            <button id="top-all" class="link">All</button>
+            <button id="top-none" class="link">None</button>
+          </div>
+          <div id="top-list" class="top-list"></div>
+        </div>
+      </div>
+      <label title="Only photos below this path, e.g. 2019/Rom">Path
+        <input id="folder" list="folders" placeholder="any" autocomplete="off" spellcheck="false">
         <datalist id="folders"></datalist>
       </label>
       <label>From <input id="from" placeholder="YYYY[-MM[-DD]]" size="11"></label>

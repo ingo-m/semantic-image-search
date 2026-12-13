@@ -172,3 +172,24 @@ def test_preprocessor_matches_hf_processor_formula():
     assert out.shape == (3, 4, 4)
     assert np.allclose(out[0], 1.0) and np.allclose(out[1], -1.0)
     assert torch.is_tensor(torch.from_numpy(out))
+
+
+def test_exclude_top_level_folders(config, embedder, photo_root):
+    Image.new("RGB", (16, 16), (200, 0, 0)).save(photo_root / "loose.png")
+    run_index(config, workers=0, embedder=embedder)
+    index = SearchIndex(db.connect(config.db_path), embedder.model_name, "cpu")
+    # 2021/broken.jpg does not load, so 2021 holds two indexed photos.
+    assert index.top_folders() == [("", 1), ("2020", 1), ("2021", 2)]
+
+    def paths(filters):
+        total, hits = index.browse(filters=filters)
+        return total, sorted(index.data.paths[h.row] for h in hits)
+
+    assert paths(Filters(exclude_top=frozenset({"2021"}))) == (
+        2,
+        ["2020/trip/red.jpg", "loose.png"],
+    )
+    assert paths(Filters(exclude_top=frozenset({"2020", "2021", ""}))) == (0, [])
+    # Unknown names are ignored; combines with the path filter.
+    assert paths(Filters(exclude_top=frozenset({"nope"})))[0] == 4
+    assert paths(Filters(folder="2021", exclude_top=frozenset({"2020"})))[0] == 2

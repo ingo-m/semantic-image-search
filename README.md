@@ -57,8 +57,13 @@ You can also index from the web app with the **Re-index** button.
 - Click a photo to view it. Then use ← → to move between photos, **S** (or
   *Find similar*) for image-to-image search, and Esc to close.
 - Drop or paste an image from anywhere to find photos similar to it.
-- Filter by folder (e.g. `2019` or `2019/Rom`) and capture date (`2019`,
-  `2019-06` or `2019-06-15`).
+- **Folders** chooses which top-level folders of the photo folder are searched,
+  e.g. include `2023` but leave out `2024`. Hover over a folder and click
+  *only* to search just that one. The choice is saved in the browser and stays
+  in place between visits. New top-level folders are included automatically.
+- Narrow results to a subfolder with **Path** (e.g. `2019/Rom`) and to a
+  capture date range with **From** / **To** (`2019`, `2019-06` or
+  `2019-06-15`).
 - With an empty search box, photos are shown newest first.
 - Press `/` to jump to the search box. The search is kept in the URL, so the
   browser's back button works and searches can be bookmarked.

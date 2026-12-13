@@ -46,6 +46,20 @@ def test_text_search_and_browse(client):
     assert client.get("/api/search", params={"date_from": "garbage"}).status_code == 400
 
 
+def test_top_folders_and_exclusion(client):
+    assert client.get("/api/top_folders").json() == [
+        dict(name="2020", count=1),
+        dict(name="2021", count=2),
+    ]
+    r = client.get("/api/search", params={"q": "red", "exclude_top": ["2020"]})
+    assert r.json()["total"] == 2 and "2020/trip/red.jpg" not in paths(r)
+    r = client.get("/api/search", params={"exclude_top": ["2020", "2021"]})
+    assert r.json()["total"] == 0
+    blue = client.get("/api/search", params={"q": "blue"}).json()["results"][0]
+    r = client.get(f"/api/similar/{blue['id']}", params={"exclude_top": "2021"})
+    assert paths(r) == ["2020/trip/red.jpg"]
+
+
 def test_similar_and_upload(client):
     results = client.get("/api/search", params={"q": "red"}).json()["results"]
     red = results[0]

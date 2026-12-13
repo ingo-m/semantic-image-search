@@ -8,6 +8,7 @@ matrix-vector product followed by top-k, which takes a few milliseconds for
 import re
 import sqlite3
 import threading
+from collections import Counter
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -38,11 +39,18 @@ def parse_query(text: str) -> tuple[str, list[str]]:
     return " ".join(positive), negative
 
 
+def top_folder(path: str) -> str:
+    """Top-level folder of a path relative to the photo root ('' for root files)."""
+    return path.split("/", 1)[0] if "/" in path else ""
+
+
 @dataclass
 class Filters:
     folder: str = ""  # Path prefix below the photo root, e.g. "2019" or "2019/Rom"
     date_from: float | None = None  # unix seconds, inclusive
     date_to: float | None = None  # unix seconds, exclusive
+    # Top-level folders to leave out, e.g. {"2024", "Other"}.
+    exclude_top: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -72,6 +80,13 @@ class SearchIndex:
             self.row_of_id = {int(i): r for r, i in enumerate(data.ids)}
             self.paths_np = np.asarray(data.paths, dtype=object)
             self.taken = torch.from_numpy(data.taken_ts).to(self.device)
+            tops = [top_folder(p) for p in data.paths]
+            self.top_names = sorted(set(tops))
+            code = {name: i for i, name in enumerate(self.top_names)}
+            self.top_counts = Counter(tops)
+            self.top_idx = torch.tensor(
+                [code[t] for t in tops], dtype=torch.int64, device=self.device
+            )
             self.emb = (
                 torch.from_numpy(data.embeddings.astype(np.float32))
                 .to(self.device)
@@ -90,6 +105,10 @@ class SearchIndex:
     def __len__(self) -> int:
         return len(self.ids)
 
+    def top_folders(self) -> list[tuple[str, int]]:
+        """(name, photo count) of every top-level folder, sorted by name."""
+        return [(name, self.top_counts[name]) for name in self.top_names]
+
     # Filters -------------------------------------------------------------
 
     @lru_cache(maxsize=64)
@@ -106,6 +125,12 @@ class SearchIndex:
         mask = None
         if filters.folder.strip("/"):
             mask = self._folder_mask(filters.folder.strip("/"))
+        excluded = [
+            i for i, name in enumerate(self.top_names) if name in filters.exclude_top
+        ]
+        if excluded:
+            m = ~torch.isin(self.top_idx, torch.tensor(excluded, device=self.device))
+            mask = m if mask is None else mask & m
         if filters.date_from is not None:
             m = self.taken >= filters.date_from
             mask = m if mask is None else mask & m
