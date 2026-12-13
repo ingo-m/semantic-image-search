@@ -17,9 +17,21 @@ numpy = "*"
 
 # Machine learning:
 torch = "*"
-transformers = "*"  # Language models (features, prior)
+transformers = "*"  # SigLIP 2 image/text embeddings
+
+# Image loading:
+pillow = "*"
+pillow-heif = "*"  # HEIC support
+
+# Web app:
+fastapi = "*"
+uvicorn = "*"
+httpx = "*"  # FastAPI test client
 
 # Misc:
+tqdm = "*"
+
+# Dev:
 black = "*"
 pytest = "*"
 

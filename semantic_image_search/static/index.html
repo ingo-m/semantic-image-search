@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photo search</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="search-row">
+      <div class="search-box">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <div id="chip" class="chip" hidden>
+          <img id="chip-img" alt="">
+          <span id="chip-label"></span>
+          <button id="chip-clear" title="Clear (Esc)" aria-label="Clear image search">×</button>
+        </div>
+        <input id="q" type="search" autocomplete="off" spellcheck="false" autofocus
+               placeholder='Describe a photo, e.g. "dog in the snow" (use -word to exclude)'>
+      </div>
+      <button id="reindex" class="ghost" title="Index new and changed photos">Re-index</button>
+    </div>
+    <div class="filter-row">
+      <label>Folder
+        <input id="folder" list="folders" placeholder="all" autocomplete="off" spellcheck="false">
+        <datalist id="folders"></datalist>
+      </label>
+      <label>From <input id="from" placeholder="YYYY[-MM[-DD]]" size="11"></label>
+      <label>To <input id="to" placeholder="YYYY[-MM[-DD]]" size="11"></label>
+      <button id="clear-filters" class="link" hidden>Clear filters</button>
+      <span class="spacer"></span>
+      <label class="size">Size <input id="tile-size" type="range" min="100" max="400" step="10"></label>
+      <span id="summary" class="muted"></span>
+    </div>
+  </header>
+
+  <main>
+    <div id="grid" class="grid"></div>
+    <div id="sentinel"></div>
+    <p id="empty" class="empty" hidden></p>
+  </main>
+
+  <div id="viewer" class="viewer" hidden>
+    <button class="nav prev" id="prev" title="Previous (←)" aria-label="Previous">‹</button>
+    <figure>
+      <img id="viewer-img" alt="">
+    </figure>
+    <button class="nav next" id="next" title="Next (→)" aria-label="Next">›</button>
+    <div class="viewer-bar">
+      <div class="meta">
+        <div id="viewer-path" class="path"></div>
+        <div id="viewer-meta" class="muted"></div>
+      </div>
+      <div class="actions">
+        <button id="v-similar" title="Find similar photos (S)">Find similar</button>
+        <button id="v-reveal" class="ghost" title="Show in file manager">Show in folder</button>
+        <button id="v-copy" class="ghost" title="Copy file path">Copy path</button>
+        <a id="v-open" class="button ghost" target="_blank" rel="noopener" title="Open original in a new tab">Original</a>
+        <button id="v-close" class="ghost" title="Close (Esc)" aria-label="Close">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="drop" class="drop" hidden><div>Drop an image to find similar photos</div></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
