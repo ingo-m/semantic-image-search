@@ -21,7 +21,8 @@ inference, embeddings and thumbnails all stay on this machine.
 
 You need Linux and Python 3.12 or newer (developed with 3.13). An NVIDIA GPU
 with a recent driver is strongly recommended: without one the app falls back to
-the CPU, where indexing is much slower.
+the CPU, where indexing is much slower. For AMD GPUs, see
+[AMD GPU (experimental)](#amd-gpu-experimental).
 
 Get the code:
 ```bash
@@ -60,6 +61,42 @@ conda activate py-image-search
 pipenv remove  # pipenv might not resolve otherwise
 pipenv lock --clear
 pipenv install --system  # Install in conda env instead of new pipenv env
+```
+
+### AMD GPU (experimental)
+
+This has not been tested on an actual AMD GPU yet, so feedback is welcome. It needs
+Linux, an AMD GPU supported by ROCm (e.g. Radeon RX 7900 XTX) and the regular AMD
+graphics driver. ROCm itself does not have to be installed: PyTorch brings its own copy.
+
+Follow option 1 (pip) above, but install `requirements-amd.txt` instead of
+`requirements.txt`. It contains the ROCm build of PyTorch, a download of several GB:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-amd.txt
+```
+
+In the fish shell, activate with `source .venv/bin/activate.fish` instead.
+
+Check that PyTorch finds the GPU. This should print its name (the word `cuda` is
+correct, AMD GPUs use the same PyTorch functions):
+```bash
+python -c "import torch; print([torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())])"
+```
+
+- **The list is empty:** the app would run on the CPU, which is slow. Your user may not
+  have access to the GPU. Run `sudo usermod -aG render,video $USER`, then log out and in
+  again.
+- **The list has several GPUs:** the app uses the first one. If that is the small GPU
+  built into the CPU, select the other one by running `export HIP_VISIBLE_DEVICES=1`
+  before the commands below.
+
+Then continue with the steps below. For a first test, index a small folder into a
+separate data folder and see if the search results make sense:
+```bash
+python -m semantic_image_search --data-dir data/amd-test --root ~/Pictures/some-folder index
+python -m semantic_image_search --data-dir data/amd-test serve
 ```
 
 ### Model download and Hugging Face token
@@ -147,6 +184,9 @@ export it for pip users:
 pipenv lock
 pipenv requirements > requirements.txt
 ```
+
+Then update the versions in `requirements-amd.txt` to match. It is the same list, minus
+`torch`, `triton` and the `cuda-*` and `nvidia-*` packages, plus the ROCm build of PyTorch.
 
 ## License
 
