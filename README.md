@@ -69,7 +69,7 @@ This has not been tested on an actual AMD GPU yet, so feedback is welcome. It ne
 Linux, an AMD GPU supported by ROCm (e.g. Radeon RX 7900 XTX) and the regular AMD
 graphics driver. ROCm itself does not have to be installed: PyTorch brings its own copy.
 
-Follow option 1 (pip) above, but install `requirements-amd.txt` instead of
+Same as option 1 (pip) above, but install `requirements-amd.txt` instead of
 `requirements.txt`. It contains the ROCm build of PyTorch, a download of several GB:
 ```bash
 python3 -m venv .venv
