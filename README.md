@@ -67,17 +67,15 @@ pipenv install --system  # Install in conda env instead of new pipenv env
 The first run downloads the model (about 4.6 GB) from Hugging Face into
 `~/.cache/huggingface`. After that, it is loaded from there.
 
-**No Hugging Face account or token is required**, because the model is public.
-You may see a warning about unauthenticated requests, which you can ignore. A
-token only gives you higher rate limits and possibly faster downloads. To use
-one, create a token with *Read* access at
-https://huggingface.co/settings/tokens and log in once:
+No Hugging Face account or token is required, because the model is public. You may see a
+warning about unauthenticated requests, which you can ignore. A token only gives you
+higher rate limits and possibly faster downloads. To use one, create a token with read
+access at https://huggingface.co/settings/tokens and log in once:
 ```bash
 hf auth login
 ```
 
 Alternatively, set it as an environment variable: `export HF_TOKEN=hf_...`.
-Never commit a token to the repo.
 
 ## Usage
 
@@ -87,19 +85,18 @@ Run all commands from the repo folder. First, index your photo folder (replace
 python -m semantic_image_search --root ~/Pictures index
 ```
 
-The photo folder is remembered, so later you can leave out `--root`. Run this
-after adding photos; it only processes new and changed ones, and removes
-deleted ones:
-```bash
-python -m semantic_image_search index
-```
+The photo folder is remembered, so later you can leave out `--root`.
 
 Start the web app, then open http://127.0.0.1:8000:
 ```bash
 python -m semantic_image_search serve
 ```
 
-You can also index from the web app with the **Re-index** button.
+After deleting photos or adding new photos, you can re-index from the web app with the
+**Re-index** button. Alternatively, you can also run:
+```bash
+python -m semantic_image_search index
+```
 
 ### Searching
 
@@ -108,16 +105,8 @@ You can also index from the web app with the **Re-index** button.
 - Click a photo to view it. Then use ← → to move between photos, **S** (or
   *Find similar*) for image-to-image search, and Esc to close.
 - Drop or paste an image from anywhere to find photos similar to it.
-- **Folders** chooses which top-level folders of the photo folder are searched,
-  e.g. include `2023` but leave out `2024`. Hover over a folder and click
-  *only* to search just that one. The choice is saved in the browser and stays
-  in place between visits. New top-level folders are included automatically.
-- Narrow results to a subfolder with **Path** (e.g. `2019/Rom`) and to a
-  capture date range with **From** / **To** (`2019`, `2019-06` or
-  `2019-06-15`).
+- **Folders** chooses which top-level folders of the photo folder are searched.
 - With an empty search box, photos are shown newest first.
-- Press `/` to jump to the search box. The search is kept in the URL, so the
-  browser's back button works and searches can be bookmarked.
 
 ### Settings
 
@@ -145,15 +134,15 @@ until they change.
 python -m pytest
 ```
 
-The tests use a tiny fake embedder, so they need neither the GPU nor the
-model. `scripts/compare_models.py` compares models on a sample of your photos.
-It reports how well a text query finds a folder of known positives, and saves
-contact sheets of the top results.
+The tests use a tiny fake embedder, so they need neither the GPU nor the model.
+`scripts/compare_models.py` compares models on a sample of your photos. It reports how
+well a text query finds a folder of known positives, and saves contact sheets of the top
+results.
 
 Code is formatted with `black`.
 
-Dependencies are managed in the `Pipfile`. After changing them, update the
-lock file and export it for pip users:
+Dependencies are managed in the `Pipfile`. After changing them, update the lock file and
+export it for pip users:
 ```bash
 pipenv lock
 pipenv requirements > requirements.txt
