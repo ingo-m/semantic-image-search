@@ -218,7 +218,7 @@ function updateChip() {
     els.chipLabel.textContent = state.chipText;
     els.q.placeholder = "Type to search by text instead";
   } else {
-    els.q.placeholder = 'Describe a photo, e.g. "dog in the snow" (use -word to exclude)';
+    els.q.placeholder = 'Describe a photo, e.g. "computer keyboard" (use -word to exclude)';
   }
 }
 
