@@ -58,6 +58,8 @@ def main():
 
     config = Config()
     root = config.photo_root
+    if root is None:
+        ap.error("Set the photo folder first: export SIS_PHOTO_ROOT=~/Pictures")
     files = scan(root)
     positives = sorted(
         f for f in files if f.startswith(args.positives.rstrip("/") + "/")

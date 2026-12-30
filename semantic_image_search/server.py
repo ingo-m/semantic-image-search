@@ -56,8 +56,9 @@ def _parse_date(value: str | None, end: bool) -> float | None:
 class Reindexer:
     """Runs the indexer in a child process and tracks its progress."""
 
-    def __init__(self, config: Config, on_done):
+    def __init__(self, config: Config, root: Path, on_done):
         self.config = config
+        self.root = root
         self.on_done = on_done
         self.state = dict(running=False, phase="idle", done=0, total=0)
         self._lock = threading.Lock()
@@ -74,7 +75,7 @@ class Reindexer:
         env = dict(
             os.environ,
             SIS_DATA_DIR=str(self.config.data_dir),
-            SIS_PHOTO_ROOT=str(self.config.photo_root),
+            SIS_PHOTO_ROOT=str(self.root),
             SIS_MODEL=self.config.model_name,
         )
         try:
@@ -109,13 +110,13 @@ class Reindexer:
 
 def create_app(config: Config | None = None, embedder=None) -> FastAPI:
     config = config or Config()
+    conn = db.connect(config.db_path)
+    root = db.resolve_photo_root(conn, config.photo_root)
     if embedder is None:
         from .embedder import Embedder
 
         embedder = Embedder(config.model_name)
 
-    conn = db.connect(config.db_path)
-    root = Path(db.get_meta(conn, "photo_root") or config.photo_root)
     index = SearchIndex(conn, config.model_name, embedder.device)
     folders_cache: dict = {}
 
@@ -133,7 +134,7 @@ def create_app(config: Config | None = None, embedder=None) -> FastAPI:
             )
         return folders_cache["value"]
 
-    reindexer = Reindexer(config, on_done=lambda: index.reload_if_changed())
+    reindexer = Reindexer(config, root, on_done=lambda: index.reload_if_changed())
     app = FastAPI(title="Semantic image search")
 
     @app.middleware("http")

@@ -66,6 +66,28 @@ def set_meta(conn: sqlite3.Connection, key: str, value: str) -> None:
     )
 
 
+def resolve_photo_root(conn: sqlite3.Connection, configured: Path | None) -> Path:
+    """The photo folder of this index: the stored one, else the configured one.
+
+    An index belongs to one photo folder, so asking for a different one fails.
+    """
+    stored = get_meta(conn, "photo_root")
+    if configured is None:
+        if stored is None:
+            raise SystemExit(
+                "No photo folder set. Index one first, e.g.: "
+                "python -m semantic_image_search --root ~/Pictures index"
+            )
+        return Path(stored)
+    root = configured.resolve()
+    if stored is not None and Path(stored) != root:
+        raise SystemExit(
+            f"The index in this data folder belongs to {stored}, not {root}. "
+            "Use another data folder (SIS_DATA_DIR) or delete the old one."
+        )
+    return root
+
+
 def indexed_files(conn: sqlite3.Connection) -> dict[str, tuple[int, int, str | None]]:
     """Map of relative path -> (mtime_ns, size, model) for embedded images."""
     rows = conn.execute(

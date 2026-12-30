@@ -224,3 +224,8 @@ __marimo__/
 
 # Local index data (database, thumbnails)
 /data/
+
+# Local Claude Code settings
+/.claude/
+
+demo.webm

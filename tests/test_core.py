@@ -1,6 +1,7 @@
 import os
 
 import numpy as np
+import pytest
 import torch
 from PIL import Image
 
@@ -193,3 +194,16 @@ def test_exclude_top_level_folders(config, embedder, photo_root):
     # Unknown names are ignored; combines with the path filter.
     assert paths(Filters(exclude_top=frozenset({"nope"})))[0] == 4
     assert paths(Filters(folder="2021", exclude_top=frozenset({"2020"})))[0] == 2
+
+
+def test_photo_root_is_remembered(config, embedder, photo_root):
+    run_index(config, workers=0, embedder=embedder)
+    config.photo_root = None
+    stats = run_index(config, workers=0, embedder=embedder)
+    assert stats.unchanged == 3 and stats.deleted == 0
+
+
+def test_missing_photo_root_gives_a_helpful_error(config, embedder):
+    config.photo_root = None
+    with pytest.raises(SystemExit, match="No photo folder set"):
+        run_index(config, workers=0, embedder=embedder)

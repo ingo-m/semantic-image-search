@@ -9,7 +9,9 @@ from .config import Config
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m semantic_image_search")
     ap.add_argument("--data-dir", type=Path, help="Database and thumbnails folder")
-    ap.add_argument("--root", type=Path, help="Photo folder to index")
+    ap.add_argument(
+        "--root", type=Path, help="Photo folder (only needed the first time)"
+    )
     ap.add_argument("--model", help="Hugging Face model id")
     sub = ap.add_subparsers(dest="command", required=True)
 

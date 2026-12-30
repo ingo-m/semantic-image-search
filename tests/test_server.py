@@ -28,6 +28,13 @@ def test_status_and_folders(client, photo_root):
     assert folders == {"2020": 1, "2020/trip": 1, "2021": 2}
 
 
+def test_server_uses_the_remembered_photo_root(config, embedder, photo_root):
+    run_index(config, workers=0, embedder=embedder)
+    config.photo_root = None
+    client = TestClient(create_app(config, embedder=embedder))
+    assert client.get("/api/status").json()["root"] == str(photo_root)
+
+
 def test_text_search_and_browse(client):
     r = client.get("/api/search", params={"q": "blue"})
     assert r.json()["mode"] == "text"

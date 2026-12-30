@@ -27,6 +27,11 @@ IMAGE_EXTENSIONS = frozenset(
 NON_BROWSER_EXTENSIONS = frozenset({".heic", ".heif", ".tif", ".tiff", ".psd"})
 
 
+def _photo_root_from_env() -> Path | None:
+    value = os.environ.get("SIS_PHOTO_ROOT")
+    return Path(value).expanduser() if value else None
+
+
 @dataclass
 class Config:
     data_dir: Path = field(
@@ -34,11 +39,8 @@ class Config:
             os.environ.get("SIS_DATA_DIR", REPO_ROOT / "data")
         ).expanduser()
     )
-    photo_root: Path = field(
-        default_factory=lambda: Path(
-            os.environ.get("SIS_PHOTO_ROOT", "/media/john/wd_m2_ssd_1tb/Dropbox/Fotos")
-        ).expanduser()
-    )
+    # None: use the folder stored in the index (see db.resolve_photo_root).
+    photo_root: Path | None = field(default_factory=_photo_root_from_env)
     model_name: str = field(
         default_factory=lambda: os.environ.get(
             "SIS_MODEL", "google/siglip2-so400m-patch16-384"

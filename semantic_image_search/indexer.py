@@ -118,19 +118,6 @@ class _Progress:
             print(f"[{phase}] {details}", file=sys.stderr, flush=True)
 
 
-def check_root(conn, root: Path) -> None:
-    """Refuse to mix two photo folders in one index."""
-    stored = db.get_meta(conn, "photo_root")
-    if stored is None:
-        db.set_meta(conn, "photo_root", str(root))
-        conn.commit()
-    elif Path(stored) != root:
-        raise SystemExit(
-            f"The index in this data folder belongs to {stored}, not {root}. "
-            "Use another data folder (SIS_DATA_DIR) or delete the old one."
-        )
-
-
 def run_index(
     config: Config,
     batch_size: int = 64,
@@ -140,12 +127,12 @@ def run_index(
 ) -> IndexStats:
     started = time.time()
     progress = _Progress(json_progress)
-    root = config.photo_root.resolve()
+    conn = db.connect(config.db_path)
+    root = db.resolve_photo_root(conn, config.photo_root)
     if not root.is_dir():
         raise SystemExit(f"Photo folder not found: {root}")
-
-    conn = db.connect(config.db_path)
-    check_root(conn, root)
+    db.set_meta(conn, "photo_root", str(root))
+    conn.commit()
 
     progress.event("scanning", root=str(root))
     on_disk = scan(root)

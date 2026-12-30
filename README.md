@@ -4,6 +4,8 @@ Search your own photo folder by describing what is in a photo ("computer
 keyboard", "dog in the snow"), or find photos similar to one you click. Model
 inference, embeddings and thumbnails all stay on this machine.
 
+![Demo: searching for "computer keyboard", then finding similar photos](demo.gif)
+
 - **Model:** [SigLIP 2](https://huggingface.co/google/siglip2-so400m-patch16-384)
   (`google/siglip2-so400m-patch16-384`) embeds images and text into one shared
   space. It runs in fp16 on the GPU, using about 3 GB of VRAM.
@@ -15,7 +17,36 @@ inference, embeddings and thumbnails all stay on this machine.
   approximate index is needed.
 - **UI:** a local web app (FastAPI + plain JavaScript) at http://127.0.0.1:8000.
 
-## Set up the environment
+## Installation
+
+You need Linux and Python 3.12 or newer (developed with 3.13). An NVIDIA GPU
+with a recent driver is strongly recommended: without one the app falls back to
+the CPU, where indexing is much slower.
+
+Get the code:
+```bash
+git clone https://github.com/ingo-m/semantic-image-search.git
+cd semantic-image-search
+```
+
+Then install the dependencies with **either** pip or conda + pipenv.
+
+### Option 1: pip
+
+Check your version with `python3 --version`. Ubuntu 22.04 ships Python 3.10,
+which is too old; install a newer Python there or use option 2.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+This includes PyTorch with its CUDA libraries, so expect a download of several
+GB. Activate the environment (`source .venv/bin/activate`) in every new
+terminal before running the commands below.
+
+### Option 2: conda and pipenv
 
 Create conda env containing pipenv:
 ```bash
@@ -26,19 +57,39 @@ Install python packages using pipenv:
 ```bash
 conda activate py-image-search
 
-cd ~/github/semantic-image-search  # Path to this repo
-
 pipenv remove  # pipenv might not resolve otherwise
 pipenv lock --clear
 pipenv install --system  # Install in conda env instead of new pipenv env
 ```
 
-The first run downloads the model (about 4.5 GB) into the Hugging Face cache.
+### Model download and Hugging Face token
+
+The first run downloads the model (about 4.6 GB) from Hugging Face into
+`~/.cache/huggingface`. After that, it is loaded from there.
+
+**No Hugging Face account or token is required**, because the model is public.
+You may see a warning about unauthenticated requests, which you can ignore. A
+token only gives you higher rate limits and possibly faster downloads. To use
+one, create a token with *Read* access at
+https://huggingface.co/settings/tokens and log in once:
+```bash
+hf auth login
+```
+
+Alternatively, set it as an environment variable: `export HF_TOKEN=hf_...`.
+Never commit a token to the repo.
 
 ## Usage
 
-Index the photo folder. The first run embeds every photo; after that, only new
-and changed photos are processed, and deleted ones are removed:
+Run all commands from the repo folder. First, index your photo folder (replace
+`~/Pictures` with yours). This embeds every photo:
+```bash
+python -m semantic_image_search --root ~/Pictures index
+```
+
+The photo folder is remembered, so later you can leave out `--root`. Run this
+after adding photos; it only processes new and changed ones, and removes
+deleted ones:
 ```bash
 python -m semantic_image_search index
 ```
@@ -74,12 +125,13 @@ Pass these on the command line or set the environment variables:
 
 | Option | Environment variable | Default |
 | --- | --- | --- |
-| `--root` | `SIS_PHOTO_ROOT` | `/media/john/wd_m2_ssd_1tb/Dropbox/Fotos` |
+| `--root` | `SIS_PHOTO_ROOT` | the folder that was indexed first |
 | `--data-dir` | `SIS_DATA_DIR` | `data/` in this repo |
 | `--model` | `SIS_MODEL` | `google/siglip2-so400m-patch16-384` |
 
 Command line options go before the subcommand, e.g.
-`python -m semantic_image_search --root ~/Pictures index`. One data folder
+`python -m semantic_image_search --data-dir ~/photo-index serve`. Use the same
+`--data-dir` and `--model` for `index` and `serve`. One data folder
 belongs to one photo folder. If you change the model, the next `index` run
 re-embeds every photo with the new model.
 
@@ -99,3 +151,15 @@ It reports how well a text query finds a folder of known positives, and saves
 contact sheets of the top results.
 
 Code is formatted with `black`.
+
+Dependencies are managed in the `Pipfile`. After changing them, update the
+lock file and export it for pip users:
+```bash
+pipenv lock
+pipenv requirements > requirements.txt
+```
+
+## License
+
+[MIT](LICENSE). The SigLIP 2 model is not part of this repo; Google publishes it
+under the Apache 2.0 license.
